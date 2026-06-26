@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RMA Tracker — Live</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f0f2f5;color:#1a1a2e;font-size:13px}
+:root{
+  --bg:#fff;--bg2:#f0f2f5;--bg3:#e8eaf0;
+  --text:#1a1a2e;--text2:#556;--text3:#8892a4;
+  --border:#e0e4ec;--border2:#c8cdd8;
+  --r:8px;--rl:12px;
+  --blue:#0d2137;--blue-m:#185fa5;--blue-l:#e6f1fb;
+  --green:#27500a;--green-m:#3b6d11;--green-l:#eaf3de;
+  --red:#791f1f;--red-m:#a32d2d;--red-l:#fcebee;
+  --amber:#412402;--amber-m:#854f0b;--amber-l:#faeeda;
+  --purple:#26215c;--purple-m:#534ab7;--purple-l:#eeedfe;
+  --teal:#04342c;--teal-m:#0f6e56;--teal-l:#e1f5ee;
+  --pink:#4b1528;--pink-m:#993556;--pink-l:#fbeaf0;
+}
+@media(prefers-color-scheme:dark){:root{--bg:#1e2130;--bg2:#161824;--bg3:#252840;--text:#e8eaf0;--text2:#9aa3b8;--text3:#626a80;--border:#2e3248;--border2:#3e4460;}}
+
+.app{display:flex;flex-direction:column;min-height:100vh}
+.topbar{background:var(--blue);color:#fff;padding:0 20px;display:flex;align-items:center;height:50px;position:sticky;top:0;z-index:50;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+.logo{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;padding-right:20px;border-right:1px solid rgba(255,255,255,.15);margin-right:6px;white-space:nowrap}
+.logo span{font-size:11px;font-weight:400;opacity:.5;margin-left:2px}
+.ntab{background:none;border:none;color:rgba(255,255,255,.5);padding:0 13px;height:50px;cursor:pointer;font-size:12px;border-bottom:2px solid transparent;transition:.15s;white-space:nowrap;font-family:inherit}
+.ntab.on,.ntab:hover{color:#fff}.ntab.on{border-bottom-color:#38bdf8}
+.tbr{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:11px}
+.dot{width:7px;height:7px;border-radius:50%;background:#4ade80;display:inline-block}
+.dot.pulse{animation:blink .6s infinite}.dot.err{background:#f87171}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+#slbl{color:rgba(255,255,255,.6);font-size:11px}
+
+/* Sync notification bar */
+.sync-bar{background:#3b6d11;color:#fff;padding:10px 20px;display:none;align-items:center;justify-content:space-between;font-size:13px;gap:12px}
+.sync-bar.show{display:flex}
+.sync-bar strong{font-weight:600}
+.sync-bar .btn-accept{background:#fff;color:#3b6d11;border:none;border-radius:6px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer}
+
+.page{display:none;padding:20px;max-width:1400px;margin:0 auto;width:100%}.page.on{display:block}
+.sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.sh h2{font-size:15px;font-weight:600}
+
+.krow{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:9px;margin-bottom:16px}
+.kc{background:var(--bg);border:1px solid var(--border);border-radius:var(--r);padding:13px}
+.kl{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;font-weight:500}
+.kv{font-size:22px;font-weight:700;line-height:1}.ks{font-size:10px;color:var(--text3);margin-top:3px}
+.kc.blue .kv{color:var(--blue-m)}.kc.green .kv{color:var(--green-m)}.kc.red .kv{color:var(--red-m)}
+.kc.amber .kv{color:var(--amber-m)}.kc.teal .kv{color:var(--teal-m)}.kc.purple .kv{color:var(--purple-m)}
+.kc.pink .kv{color:var(--pink-m)}.kc.slate .kv{color:var(--text2)}
+
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:var(--r);border:1px solid var(--border2);background:var(--bg);color:var(--text);font-size:12px;cursor:pointer;transition:.15s;font-family:inherit}
+.btn:hover{background:var(--bg3)}.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.primary{background:var(--blue);color:#fff;border-color:var(--blue)}.btn.primary:hover{background:#163352}
+.btn.success{background:var(--green-m);color:#fff;border-color:var(--green-m)}
+.btn.danger{background:var(--red-m);color:#fff;border-color:var(--red-m)}
+.btn.sm{padding:3px 9px;font-size:11px}
+.brow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+
+.filters{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.filters input,.filters select{font-size:12px;padding:5px 9px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg);color:var(--text);font-family:inherit}
+.filters input{min-width:200px}
+
+.badge{display:inline-block;font-size:10px;font-weight:600;padding:2px 7px;border-radius:20px;white-space:nowrap}
+.bgr{background:var(--green-l);color:var(--green)}.br{background:var(--red-l);color:var(--red)}
+.ba{background:var(--amber-l);color:var(--amber)}.bp{background:var(--purple-l);color:var(--purple)}
+.bt{background:var(--teal-l);color:var(--teal)}.bpk{background:var(--pink-l);color:var(--pink)}
+.bg2{background:var(--bg3);color:var(--text2)}.bbl{background:var(--blue-l);color:var(--blue)}
+
+.stage-pill{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;padding:3px 9px;border-radius:20px;white-space:nowrap}
+.sp-pending{background:#e3f2fd;color:#0d47a1}
+.sp-received{background:#fff3e0;color:#e65100}
+.sp-testing{background:#f3e5f5;color:#6a1b9a}
+.sp-completed{background:#e8f5e9;color:#1b5e20}
+
+.track-pill{font-size:10px;font-weight:700;padding:2px 8px;border-radius:4px}
+.tp-standard{background:#e6f1fb;color:#0d2137}
+.tp-advance{background:#fce4ec;color:#880e4f}
+.tp-battery{background:#ede7f6;color:#311b92}
+.tp-fail{background:#ffebee;color:#b71c1c}
+
+.card{background:var(--bg);border:1px solid var(--border);border-radius:var(--rl);margin-bottom:9px;overflow:hidden;transition:box-shadow .15s}
+.card:hover{box-shadow:0 2px 10px rgba(0,0,0,.07)}
+.card.risk-over{border-left:4px solid #e24b4a}
+.card.risk-warn{border-left:4px solid #ef9f27}
+.card.risk-ok{border-left:4px solid #639922}
+.card.risk-done{border-left:4px solid #b4b2a9;opacity:.65}
+.ch{display:flex;align-items:center;gap:10px;padding:11px 15px;cursor:pointer;user-select:none}
+.ch:hover{background:var(--bg3)}
+.ch-meta{flex:1;min-width:0}
+.ch-title{font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ch-sub{font-size:11px;color:var(--text2);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prog{display:flex;align-items:center;gap:7px;flex-shrink:0}
+.pbar{width:75px;height:5px;background:var(--bg3);border-radius:3px;overflow:hidden;border:1px solid var(--border)}
+.pfill{height:100%;border-radius:3px;transition:width .3s}
+.plbl{font-size:11px;color:var(--text2);white-space:nowrap;min-width:36px;text-align:right}
+.chev{font-size:13px;color:var(--text3);transition:transform .2s}
+
+.cbody{border-top:1px solid var(--border);padding:15px;display:none}
+.cl-section{margin-bottom:14px}
+.cl-section-title{font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.6px;padding:8px 0 5px;border-bottom:1px solid var(--border);margin-bottom:0;display:flex;align-items:center;gap:6px}
+.cl-section-title .sb{font-size:9px;padding:1px 6px;border-radius:3px;font-weight:700}
+.ci{display:flex;align-items:flex-start;gap:0;padding:7px 0;border-bottom:1px solid var(--border)}
+.ci:last-child{border-bottom:none}
+.tri-wrap{display:flex;gap:5px;align-items:center;margin-right:10px;flex-shrink:0}
+.tri-btn{width:24px;height:24px;border-radius:5px;border:1.5px solid var(--border2);background:var(--bg2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:11px;transition:.15s;flex-shrink:0;font-family:inherit}
+.tri-btn:hover{border-color:var(--blue-m)}
+.tri-btn.done{background:var(--green-m);border-color:var(--green-m);color:#fff}
+.tri-btn.na{background:#f1efe8;border-color:#b4b2a9;color:#444}
+.ci-text{flex:1}
+.ci-label{font-size:12px;line-height:1.45;color:var(--text)}
+.ci-label.done{text-decoration:line-through;color:var(--text3)}
+.ci-label.na{color:var(--text3);font-style:italic}
+.ci-note{font-size:10px;color:var(--text3);margin-top:2px}
+
+.fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;padding-top:13px;border-top:1px solid var(--border);margin-top:4px}
+@media(max-width:600px){.fgrid{grid-template-columns:1fr 1fr}}
+.fg{display:flex;flex-direction:column;gap:3px}
+.fg.full{grid-column:1/-1}
+.fg label{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+.fg input,.fg select,.fg textarea{padding:5px 8px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg2);color:var(--text);font-size:12px;font-family:inherit}
+.fg textarea{resize:vertical;min-height:50px}
+.card-foot{display:flex;justify-content:flex-end;gap:7px;margin-top:11px;padding-top:11px;border-top:1px solid var(--border)}
+
+.mov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:200;padding:20px}
+.mov.on{display:flex}
+.modal{background:var(--bg);border-radius:var(--rl);padding:22px;width:min(660px,100%);max-height:90vh;overflow-y:auto;box-shadow:0 8px 32px rgba(0,0,0,.25)}
+.modal h3{font-size:14px;font-weight:600;margin-bottom:14px}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:500px){.mgrid{grid-template-columns:1fr}}
+.mf{display:flex;flex-direction:column;gap:3px}
+.mf.full{grid-column:1/-1}
+.mf label{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+.mf input,.mf select,.mf textarea{padding:6px 9px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg2);color:var(--text);font-size:12px;font-family:inherit}
+.mf textarea{resize:vertical;min-height:52px}
+.mfoot{display:flex;justify-content:flex-end;gap:7px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+.msec{font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin:10px 0 4px;padding-bottom:4px;border-bottom:1px solid var(--border);grid-column:1/-1}
+
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+@media(max-width:700px){.cgrid{grid-template-columns:1fr}}
+.cw{background:var(--bg);border:1px solid var(--border);border-radius:var(--rl);padding:14px}
+.cw h3{font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+
+.tw{background:var(--bg);border:1px solid var(--border);border-radius:var(--rl);overflow-x:auto;margin-bottom:14px}
+.tw table{width:100%;border-collapse:collapse;font-size:12px;min-width:760px}
+.tw th{background:var(--bg3);padding:8px 11px;text-align:left;font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--border);font-weight:700;white-space:nowrap}
+.tw td{padding:8px 11px;border-bottom:1px solid var(--border);color:var(--text)}
+.tw tr:last-child td{border-bottom:none}
+.tw tbody tr:hover td{background:var(--bg3)}
+
+.empty{text-align:center;padding:44px 20px;color:var(--text2)}
+.empty i{font-size:36px;display:block;margin-bottom:10px;opacity:.25}
+
+.toast{position:fixed;bottom:18px;right:18px;background:var(--blue);color:#fff;padding:9px 16px;border-radius:var(--r);font-size:12px;z-index:300;opacity:0;transition:opacity .25s;pointer-events:none;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.toast.on{opacity:1}
+
+.load-ov{position:fixed;inset:0;background:rgba(255,255,255,.93);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:500;gap:12px}
+.load-ov.hide{display:none}
+.load-ov p{font-size:13px;color:var(--text2)}
+.lspinner{width:34px;height:34px;border:3px solid var(--border);border-top-color:var(--blue-m);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle}
+</style>
+</head>
+<body>
+<div class="app">
+
+<div class="load-ov" id="load-ov">
+  <div class="lspinner"></div>
+  <p id="load-msg">Connecting to shared database…</p>
+</div>
+
+<div class="topbar">
+  <div class="logo"><i class="ti ti-package-export" aria-hidden="true"></i> RMA Tracker <span>GPS &amp; Fleet · Live</span></div>
+  <button class="ntab on" onclick="go('tracker',this)">Tracker</button>
+  <button class="ntab" onclick="go('monthly',this)">Monthly report</button>
+  <button class="ntab" onclick="go('import',this)">Import / add</button>
+  <div class="tbr">
+    <span class="dot" id="dot"></span>
+    <span id="slbl">connecting…</span>
+    <button class="btn sm" style="color:#fff;border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.08)" onclick="fullSync()"><i class="ti ti-refresh" aria-hidden="true"></i></button>
+  </div>
+</div>
+
+<!-- Sync notification bar -->
+<div class="sync-bar" id="sync-bar">
+  <span>📥 <strong id="sync-bar-msg">New RMA data is ready from Job Scheduler.</strong> Click to import it into the tracker.</span>
+  <button class="btn-accept" onclick="acceptSyncPayload()">Import now</button>
+</div>
+
+<!-- ═══ TRACKER ══════════════════════════════════════════════════ -->
+<div class="page on" id="pg-tracker">
+  <div class="sh">
+    <h2>RMA checklist tracker</h2>
+    <div class="brow">
+      <button class="btn primary" onclick="openAdd()"><i class="ti ti-plus" aria-hidden="true"></i> New RMA</button>
+      <button class="btn success" onclick="openPasteModal()" title="Paste data from bookmarklet"><i class="ti ti-clipboard-check" aria-hidden="true"></i> Paste &amp; Import</button>
+      <button class="btn" onclick="fullSync()" title="Pull latest data from shared database"><i class="ti ti-cloud-download" aria-hidden="true"></i> Pull from DB</button>
+    </div>
+  </div>
+  <div class="krow">
+    <div class="kc blue"><div class="kl">Open</div><div class="kv" id="tb-open">—</div></div>
+    <div class="kc red"><div class="kl">Overdue 15d+</div><div class="kv" id="tb-over">—</div></div>
+    <div class="kc amber"><div class="kl">At risk 8–14d</div><div class="kv" id="tb-risk">—</div></div>
+    <div class="kc teal"><div class="kl">Pending stage</div><div class="kv" id="tb-pend">—</div></div>
+    <div class="kc purple"><div class="kl">Device received</div><div class="kv" id="tb-recv">—</div></div>
+    <div class="kc green"><div class="kl">Closed</div><div class="kv" id="tb-done">—</div></div>
+    <div class="kc slate"><div class="kl">Total</div><div class="kv" id="tb-total">—</div></div>
+  </div>
+  <div class="filters">
+    <input type="text" id="fs" placeholder="Search ticket, customer, IMEI…" oninput="renderTracker()">
+    <select id="ff-st" onchange="renderTracker()">
+      <option value="">All statuses</option>
+      <option value="open">Open only</option>
+      <option value="overdue">Overdue 15d+</option>
+      <option value="atrisk">At risk 8–14d</option>
+      <option value="closed">Closed</option>
+    </select>
+    <select id="ff-stage" onchange="renderTracker()">
+      <option value="">All stages</option>
+      <option value="Pending">Pending</option>
+      <option value="Device Received">Device Received</option>
+      <option value="Device Status">Device Status</option>
+      <option value="Completed">Completed</option>
+    </select>
+    <select id="ff-track" onchange="renderTracker()">
+      <option value="">All tracks</option>
+      <option value="Standard">Standard</option>
+      <option value="Advance">Advance replacement</option>
+      <option value="Fail">Test fail → replacement</option>
+      <option value="Battery">Battery</option>
+    </select>
+    <select id="ff-mo" onchange="renderTracker()"><option value="">All months</option></select>
+    <select id="ff-ag" onchange="renderTracker()"><option value="">All agents</option></select>
+    <select id="ff-inc" onchange="renderTracker()">
+      <option value="">All completions</option>
+      <option value="1">Incomplete steps only</option>
+    </select>
+  </div>
+  <div id="card-list"></div>
+  <div class="empty" id="empty-st" style="display:none"><i class="ti ti-clipboard" aria-hidden="true"></i><p>No RMAs yet. Use the bookmarklet on Job Scheduler then click "Check for sync".</p></div>
+</div>
+
+<!-- ═══ MONTHLY ══════════════════════════════════════════════════ -->
+<div class="page" id="pg-monthly">
+  <div class="sh">
+    <h2>Monthly report</h2>
+    <div class="brow">
+      <select id="m-sel" onchange="renderMonthly()" style="font-size:12px;padding:5px 9px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg);color:var(--text);font-family:inherit"><option value="">All time</option></select>
+      <button class="btn" onclick="window.print()"><i class="ti ti-printer" aria-hidden="true"></i> Print</button>
+    </div>
+  </div>
+  <div class="krow" id="m-kpis"></div>
+  <div class="cgrid">
+    <div class="cw"><h3>Outcomes</h3><div style="position:relative;height:190px"><canvas id="ch1" role="img" aria-label="Outcomes">Outcomes.</canvas></div></div>
+    <div class="cw"><h3>Warranty split</h3><div style="position:relative;height:190px"><canvas id="ch2" role="img" aria-label="Warranty">Warranty.</canvas></div></div>
+  </div>
+  <div class="cw" style="margin-bottom:14px"><h3>Month-over-month volume</h3><div style="position:relative;height:210px"><canvas id="ch3" role="img" aria-label="Trend">Trend.</canvas></div></div>
+  <div class="sh"><h2>Monthly breakdown</h2></div>
+  <div class="tw"><table>
+    <thead><tr>
+      <th>Month</th><th>Received</th><th>Sent for testing</th><th>Test pass</th><th>Fixed & returned</th>
+      <th>Test fail</th><th>Replaced</th><th>Advance</th><th>OOW special</th>
+      <th>Battery</th><th>Out of warranty</th><th>Avg days</th>
+    </tr></thead>
+    <tbody id="m-table"></tbody>
+  </table></div>
+</div>
+
+<!-- ═══ IMPORT ══════════════════════════════════════════════════ -->
+<div class="page" id="pg-import">
+  <div class="sh"><h2>Add RMA manually</h2></div>
+  <div style="background:var(--bg);border:1px solid var(--border);border-radius:var(--rl);padding:18px;margin-bottom:14px">
+    <p style="font-size:13px;color:var(--text2);margin-bottom:12px">To sync from Job Scheduler automatically, use the <strong>🔄 Sync RMA</strong> bookmarklet while on the sievaportal.com RMA page. Then come back here and click <strong>Check for sync</strong>.</p>
+    <button class="btn success" onclick="pasteImport()"><i class="ti ti-clipboard-check" aria-hidden="true"></i> Paste &amp; Import from clipboard</button>
+  </div>
+  <button class="btn primary" onclick="openAdd()"><i class="ti ti-plus" aria-hidden="true"></i> Add RMA manually</button>
+  <div style="margin-top:20px">
+    <button class="btn danger" onclick="clearAll()"><i class="ti ti-trash" aria-hidden="true"></i> Clear all shared data</button>
+  </div>
+</div>
+</div>
+
+
+<!-- Paste Import Modal -->
+<div class="mov" id="paste-modal">
+<div class="modal" style="max-width:580px">
+  <h3>📋 Paste sync data from bookmarklet</h3>
+  <p style="font-size:13px;color:var(--text2);margin-bottom:12px">After clicking <strong>🔄 Sync RMA</strong> on Job Scheduler, the data is in your clipboard. Click in the box below and press <strong>Ctrl+V</strong> to paste, then click Import.</p>
+  <textarea id="paste-input" style="width:100%;height:120px;padding:10px;border:1px solid var(--border);border-radius:var(--r);background:var(--bg2);color:var(--text);font-family:monospace;font-size:11px;resize:none" placeholder="Click here and press Ctrl+V to paste..."></textarea>
+  <div id="paste-preview" style="font-size:12px;color:var(--text2);margin-top:8px;min-height:20px"></div>
+  <div class="mfoot">
+    <button class="btn" onclick="closePasteModal()">Cancel</button>
+    <button class="btn primary" onclick="runPasteImport()"><i class="ti ti-download" aria-hidden="true"></i> Import</button>
+  </div>
+</div>
+</div>
+
+<!-- Modal -->
+<div class="mov" id="modal-ov">
+<div class="modal">
+  <h3 id="modal-h">New RMA</h3>
+  <div class="mgrid">
+    <input type="hidden" id="m-id">
+    <div class="msec">Core information</div>
+    <div class="mf"><label>Ticket number *</label><input id="m-ticket" type="text" placeholder="e.g. 1473188"></div>
+    <div class="mf"><label>Date received</label><input id="m-date" type="date"></div>
+    <div class="mf"><label>Customer name</label><input id="m-customer" type="text"></div>
+    <div class="mf"><label>Client / account</label><input id="m-client" type="text"></div>
+    <div class="mf"><label>Customer email</label><input id="m-email" type="email"></div>
+    <div class="mf"><label>Device type / model</label><input id="m-device" type="text" placeholder="MA 1085, M4000…"></div>
+    <div class="mf"><label>IMEI / serial number</label><input id="m-imei" type="text"></div>
+    <div class="mf"><label>Warranty start date (from DB)</label><input id="m-startdate" type="date"></div>
+    <div class="msec">Classification</div>
+    <div class="mf"><label>RMA track</label>
+      <select id="m-track"><option value="Standard">Standard RMA</option><option value="Advance">Advance replacement</option><option value="Fail">Test fail → replacement</option><option value="Battery">Battery replacement</option></select></div>
+    <div class="mf"><label>Warranty status</label>
+      <select id="m-warranty"><option value="Warranty">Warranty</option><option value="No Warranty">No Warranty</option><option value="Unknown">Unknown</option></select></div>
+    <div class="mf"><label>Assigned agent</label>
+      <select id="m-agent"><option value="">Unassigned</option><option>Zoe</option><option>Nick</option><option>Thomas</option><option>Alexis</option></select></div>
+    <div class="mf"><label>Reason for return</label><input id="m-reason" type="text"></div>
+    <div class="msec">Outcome</div>
+    <div class="mf"><label>Test result</label>
+      <select id="m-test"><option value="">Pending</option><option value="Pass">Pass</option><option value="Fail">Fail</option></select></div>
+    <div class="mf"><label>Device status</label>
+      <select id="m-devstatus"><option value="">Pending</option><option value="Replacement Device Sent">Replacement Device Sent</option><option value="Device Returned to Customer">Device Returned to Customer</option><option value="Battery Replaced">Battery Replaced</option></select></div>
+    <div class="mf"><label>Under warranty</label>
+      <select id="m-underwarranty"><option value="">Unknown</option><option value="Yes">Yes</option><option value="No">No</option></select></div>
+    <div class="mf"><label>New IMEI (replacement)</label><input id="m-newimei" type="text"></div>
+    <div class="mf"><label>Tracking number</label><input id="m-tracking" type="text"></div>
+    <div class="mf"><label>Date shipped</label><input id="m-ship" type="date"></div>
+    <div class="mf full"><label>Steps taken to test</label><textarea id="m-teststeps"></textarea></div>
+    <div class="mf full"><label>Agent comments</label><textarea id="m-agentcomment"></textarea></div>
+    <div class="mf full"><label>Notes</label><textarea id="m-notes"></textarea></div>
+  </div>
+  <div class="mfoot">
+    <button class="btn" onclick="closeModal()">Cancel</button>
+    <button class="btn primary" id="save-btn" onclick="saveModal()"><i class="ti ti-check" aria-hidden="true"></i> Save RMA</button>
+  </div>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const BIN_ID  = '6a3d2f37f5f4af5e292eff17';
+const API_KEY = '$2a$10$oNUMBZrr6vJMTmXifn2sXeNDEUFLBQO2N1Id9bqDZiSZeNMLbHHd2';
+const BIN_URL = `https://api.jsonbin.io/v3/b/${BIN_ID}`;
+const HDRS    = {'Content-Type':'application/json','X-Master-Key':API_KEY,'X-Bin-Versioning':'false'};
+const LS_KEY  = 'rma_sync_payload';
+
+let records = [];
+let charts  = {};
+let isSaving = false;
+let pollTimer = null;
+
+// ── JSONBin ──────────────────────────────────────────────────────────
+async function fetchRecs(){
+  const r=await fetch(BIN_URL+'/latest',{headers:{'X-Master-Key':API_KEY}});
+  if(!r.ok)throw new Error('fetch '+r.status);
+  return(await r.json()).record.records||[];
+}
+async function pushRecs(){
+  if(isSaving)return;
+  isSaving=true;setSyncing(true);
+  try{
+    const r=await fetch(BIN_URL,{method:'PUT',headers:HDRS,body:JSON.stringify({records})});
+    if(!r.ok)throw new Error('push '+r.status);
+    setSyncing(false,'saved '+now());
+  }catch(e){setErr('save failed');throw e;}
+  finally{isSaving=false;}
+}
+async function fullSync(){
+  setSyncing(true,'syncing…');
+  try{records=await fetchRecs();populateSels();renderTracker();setSyncing(false,'synced '+now());}
+  catch(e){setErr('sync failed');}
+}
+function startPoll(){
+  if(pollTimer)clearInterval(pollTimer);
+  pollTimer=setInterval(async()=>{
+    // Check for new sync payload from bookmarklet
+    checkForSyncPayload(true);
+    // Also poll JSONBin
+    try{
+      const f=await fetchRecs();
+      if(JSON.stringify(f)!==JSON.stringify(records)){
+        records=f;populateSels();renderTracker();
+        setSyncing(false,'auto-synced '+now());
+      }
+    }catch(e){}
+  },15000);
+}
+function setSyncing(a,lbl){
+  const d=document.getElementById('dot'),l=document.getElementById('slbl');
+  d.className='dot'+(a?' pulse':'');
+  if(lbl)l.textContent=lbl;
+}
+function setErr(m){document.getElementById('dot').className='dot err';document.getElementById('slbl').textContent=m;}
+function now(){return new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});}
+
+// ── SYNC PAYLOAD (localStorage bridge) ──────────────────────────────
+function checkForSyncPayload(silent){
+  try{
+    const raw=localStorage.getItem(LS_KEY);
+    if(!raw)return;
+    const payload=JSON.parse(raw);
+    // Only process if newer than 10 minutes
+    if(Date.now()-payload.ts>600000){localStorage.removeItem(LS_KEY);return;}
+    const bar=document.getElementById('sync-bar');
+    const total=(payload.pending||[]).length+(payload.received||[]).length+(payload.status||[]).length+(payload.completed||[]).length;
+    document.getElementById('sync-bar-msg').textContent=`New data from Job Scheduler — ${total} records ready to import.`;
+    bar.classList.add('show');
+    if(!silent)toast('Sync data found — click "Import now" to load it');
+  }catch(e){}
+}
+
+async function acceptSyncPayload(){
+  try{
+    const raw=localStorage.getItem(LS_KEY);
+    if(!raw){toast('No sync data found — run the bookmarklet first');return;}
+    const payload=JSON.parse(raw);
+    let added=0,updated=0;
+    const tabs=[
+      {rows:payload.pending||[],stage:'Pending'},
+      {rows:payload.received||[],stage:'Device Received'},
+      {rows:payload.status||[],stage:'Device Status'},
+      {rows:payload.completed||[],stage:'Completed'},
+    ];
+    tabs.forEach(({rows,stage})=>{
+      rows.forEach(row=>{
+        const mapped=mapRow(row,stage);
+        if(!mapped.ticket)return;
+        const ex=records.find(r=>r.ticket===mapped.ticket&&r.imei===mapped.imei);
+        if(ex){
+          const savedCL=ex.cl||{};
+          Object.assign(ex,mapped);
+          ex.cl=Object.assign({},mapped.cl,savedCL);
+          updated++;
+        }else{
+          records.push({id:uid(),...mapped});
+          added++;
+        }
+      });
+    });
+    localStorage.removeItem(LS_KEY);
+    document.getElementById('sync-bar').classList.remove('show');
+    setSyncing(true,'saving…');
+    await pushRecs();
+    populateSels();renderTracker();
+    toast(`✅ Imported ${added} new · ${updated} updated · ${records.length} total`);
+  }catch(e){toast('Import failed: '+e.message);}
+}
+
+function mapRow(row,stage){
+  const ag=(row.agent_comments||'').toLowerCase();
+  const co=(row.comments||row.additional_comments||'').toLowerCase();
+  let track='Standard';
+  if(ag.includes('battery')||co.includes('battery'))track='Battery';
+  else if((row.action_taken||'').toLowerCase().includes('replacement'))track='Fail';
+  let warranty='Unknown';
+  const sd=row.start_date_from_db||row.startDate;
+  if(sd){const s=new Date(sd);if(!isNaN(s))warranty=(Date.now()-s)/864e5/365<=1?'Warranty':'No Warranty';}
+  if(row.under_warranty==='Yes')warranty='Warranty';
+  if(row.under_warranty==='No')warranty='No Warranty';
+  const cl={};
+  const idx=['Pending','Device Received','Device Status','Completed'].indexOf(stage);
+  const sets={
+    Standard:[['s1','s2','s3','s4','s5','s6'],['s7'],['s8','s9','s10','s11'],['s12']],
+    Fail:[['f1','f2','f3','f4','f5','f6'],['f7','f8','f9'],['f10','f11','f12','f13','f14','f15','f16','f17'],['f18']],
+    Advance:[['a1','a2'],['a3','a4','a5','a6','a7','a8','a9','a10','a11','a12'],['a13','a14'],['a15']],
+    Battery:[['b1','b2','b3','b4','b5','b6','b7','b8'],['b9','b10'],['b11','b12','b13'],['b14','b15']]
+  };
+  (sets[track]||sets.Standard).forEach((grp,i)=>{if(i<idx)grp.forEach(id=>cl[id]='done');});
+  return{
+    stage,track,warranty,cl,
+    ticket:String(row.ticket_no||row.ticket||''),
+    date:row.ticket_date||'',
+    customer:row.customer_name||'',
+    client:row.client||'',
+    email:row.customer_email||'',
+    device:row.device_type||'',
+    imei:String(row.imei||row.IMEI||''),
+    startDate:sd||'',
+    agent:'',
+    reason:row.agent_comments||'',
+    testResult:(row.device_status||'').toLowerCase().includes('pass')?'Pass':(row.device_status||'').toLowerCase().includes('fail')?'Fail':'',
+    devStatus:row.action_taken||'',
+    underWarranty:row.under_warranty||'',
+    newImei:row.add_imei||'',
+    tracking:row.tracking_num||'',
+    shipDate:'',
+    testSteps:row.steps_taken_to_test_the_device||'',
+    agentComment:row.agent_comments||'',
+    notes:row.comments||row.additional_comments||'',
+  };
+}
+
+// ── Checklists ────────────────────────────────────────────────────────
+const CL={
+  Standard:[
+    {id:'s1',g:'Initial',l:'All troubleshooting completed & documented in Zendesk',n:'Exhaust all remote options before initiating RMA'},
+    {id:'s2',g:'Initial',l:'Ticket marked Pending (Blue) in Zendesk',n:'Must stay Pending throughout — do not close until fully resolved'},
+    {id:'s3',g:'Return label',l:'Return label created in Job Scheduler → New Shipping',n:'USPS label valid 28 days — inform customer'},
+    {id:'s4',g:'Return label',l:'Return label recorded in RMA Tool',n:''},
+    {id:'s5',g:'Return label',l:'Return label emailed to fleet contact (Zoe/Nick/Thomas/Alexis)',n:'Use return label email template'},
+    {id:'s6',g:'Device received',l:'Device received at testing center — RMA Tool updated',n:''},
+    {id:'s7',g:'Testing',l:'Testing completed — Pass/Fail result recorded in RMA Tool',n:''},
+    {id:'s8',g:'Resolution',l:'Repaired device shipped back to customer',n:''},
+    {id:'s9',g:'Resolution',l:'Outbound shipment logged in Job Scheduler',n:''},
+    {id:'s10',g:'Resolution',l:'RMA Tool updated with return shipment details',n:''},
+    {id:'s11',g:'Resolution',l:'Fleet contact notified with tracking number',n:''},
+    {id:'s12',g:'Close',l:'Zendesk ticket resolved with internal note',n:'Only close after device shipped and fleet notified'},
+  ],
+  Fail:[
+    {id:'f1',g:'Initial',l:'All troubleshooting completed & documented in Zendesk',n:''},
+    {id:'f2',g:'Initial',l:'Ticket marked Pending (Blue) in Zendesk',n:''},
+    {id:'f3',g:'Return label',l:'Return label created in Job Scheduler → New Shipping',n:''},
+    {id:'f4',g:'Return label',l:'Return label recorded in RMA Tool',n:''},
+    {id:'f5',g:'Return label',l:'Return label emailed to fleet contact',n:''},
+    {id:'f6',g:'Device received',l:'Device received at testing center — RMA Tool updated',n:''},
+    {id:'f7',g:'Testing',l:'Testing completed — Test Fail recorded in RMA Tool',n:''},
+    {id:'f8',g:'Warranty check',l:'Warranty verified in GPS platform (device add date)',n:''},
+    {id:'f9',g:'Warranty check',l:'Physical damage assessed',n:'Physical damage = not eligible even if under warranty'},
+    {id:'f10',g:'Replacement — shipping',l:'Shipping address confirmed with customer',n:'Verify correct address before placing order'},
+    {id:'f11',g:'Replacement — shipping',l:'Shipping order placed for replacement device',n:''},
+    {id:'f12',g:'Replacement — shipping',l:'Replacement device shipped to customer',n:''},
+    {id:'f13',g:'Replacement — after ship',l:'RMA Tool updated with new device IMEI & tracking number',n:''},
+    {id:'f14',g:'Replacement — after ship',l:'New device IMEI added to customer GPS platform account',n:''},
+    {id:'f15',g:'Replacement — after ship',l:'Device named on GPS platform',n:'Mark N/A if fleet team sent a different device that cannot be added'},
+    {id:'f16',g:'Replacement — after ship',l:'Job Scheduler logged with outbound shipment details',n:''},
+    {id:'f17',g:'Replacement — after ship',l:'Fleet contact notified — email with new IMEI & tracking number',n:''},
+    {id:'f18',g:'Close',l:'Zendesk ticket resolved with internal note',n:''},
+  ],
+  Advance:[
+    {id:'a1',g:'Initial',l:'All troubleshooting completed & documented in Zendesk',n:'Advance replacement — ship new device before defective returns'},
+    {id:'a2',g:'Initial',l:'Ticket marked Pending (Blue) in Zendesk',n:''},
+    {id:'a3',g:'Replacement — shipping',l:'Shipping address confirmed with customer',n:''},
+    {id:'a4',g:'Replacement — shipping',l:'Shipping order placed for replacement device',n:''},
+    {id:'a5',g:'Replacement — shipping',l:'Replacement device shipped to customer',n:'New device ships BEFORE defective is returned'},
+    {id:'a6',g:'Replacement — after ship',l:'RMA Tool updated with new device IMEI & tracking number',n:''},
+    {id:'a7',g:'Replacement — after ship',l:'New device IMEI added to customer GPS platform account',n:''},
+    {id:'a8',g:'Replacement — after ship',l:'Device named on GPS platform',n:'Mark N/A if fleet team sent a different device that cannot be added'},
+    {id:'a9',g:'Replacement — after ship',l:'Job Scheduler logged with outbound shipment details',n:''},
+    {id:'a10',g:'Replacement — after ship',l:'Fleet contact notified — email with new IMEI & tracking number',n:''},
+    {id:'a11',g:'Return label (defective)',l:'Return label created and sent for defective device',n:''},
+    {id:'a12',g:'Return label (defective)',l:'Return label recorded in RMA Tool',n:''},
+    {id:'a13',g:'Device received',l:'Defective device received back — RMA Tool updated',n:''},
+    {id:'a14',g:'Testing',l:'Defective device tested — result recorded',n:''},
+    {id:'a15',g:'Close',l:'Zendesk ticket resolved with internal note',n:''},
+  ],
+  Battery:[
+    {id:'b1',g:'Battery diagnosis',l:'Battery depletion cause investigated via raw data',n:'Causes: natural, Aggressive Mode, Geofence, or battery failure'},
+    {id:'b2',g:'Battery diagnosis',l:'Responsibility determined: client or Sieva Networks expense',n:''},
+    {id:'b3',g:'Battery diagnosis',l:'Zoe CC\'d on all client-expense battery case emails',n:''},
+    {id:'b4',g:'Battery diagnosis',l:'Battery purchase confirmed before sending return label (client cases)',n:''},
+    {id:'b5',g:'Return label',l:'Return label created in Job Scheduler → New Shipping',n:''},
+    {id:'b6',g:'Return label',l:'Return label recorded in RMA Tool',n:''},
+    {id:'b7',g:'Return label',l:'Return label emailed to fleet contact',n:''},
+    {id:'b8',g:'Device received',l:'Device received at facility — RMA Tool updated',n:''},
+    {id:'b9',g:'Replacement — shipping',l:'Shipping address confirmed with customer',n:''},
+    {id:'b10',g:'Replacement — shipping',l:'Replacement/battery shipped to customer',n:''},
+    {id:'b11',g:'Replacement — after ship',l:'RMA Tool updated with battery replacement details',n:''},
+    {id:'b12',g:'Replacement — after ship',l:'New device IMEI added to customer GPS platform account',n:'Mark N/A if battery-only replacement'},
+    {id:'b13',g:'Replacement — after ship',l:'Device named on GPS platform',n:'Mark N/A if fleet team sent a different device'},
+    {id:'b14',g:'Replacement — after ship',l:'Fleet contact notified of completion',n:''},
+    {id:'b15',g:'Close',l:'Zendesk ticket closed with resolution note',n:''},
+  ]
+};
+function stepsFor(r){return CL[r.track]||CL.Standard;}
+
+// ── helpers ───────────────────────────────────────────────────────────
+function uid(){return 'r'+Date.now()+Math.random().toString(36).slice(2,6);}
+function mk(d){if(!d)return'';const dt=new Date(d);if(isNaN(dt))return'';return dt.toISOString().slice(0,7);}
+function fmtMk(m){if(!m)return'';const[y,mo]=m.split('-');return['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+mo-1]+' '+y;}
+function daysSince(r){
+  if(!r.date)return null;
+  const d=new Date(r.date);if(isNaN(d))return null;
+  if(isClosed(r)&&r.shipDate){const e=new Date(r.shipDate);if(!isNaN(e))return Math.round((e-d)/864e5);}
+  return Math.round((Date.now()-d)/864e5);
+}
+function isClosed(r){const cl=r.cl||{};return!!(cl['s12']||cl['f18']||cl['a15']||cl['b15']);}
+function getPct(r){const s=stepsFor(r);const d=s.filter(x=>{const v=(r.cl||{})[x.id];return v==='done'||v==='na';}).length;return{done:d,total:s.length,p:Math.round(d/s.length*100)};}
+function riskOf(r){if(isClosed(r))return'done';const d=daysSince(r);if(d===null)return'ok';if(d>=15)return'over';if(d>=8)return'warn';return'ok';}
+function badge(t,cls){return`<span class="badge ${cls}">${t}</span>`;}
+function wBadge(w){return w==='Warranty'?badge('Warranty','bgr'):w==='No Warranty'?badge('No Warranty','br'):badge(w||'Unknown','bg2');}
+function rBadge(r){return r==='over'?badge('⚠ Overdue','br'):r==='warn'?badge('At risk','ba'):r==='done'?badge('Closed','bgr'):badge('On track','bt');}
+function stagePill(s){const m={'Pending':'sp-pending','Device Received':'sp-received','Device Status':'sp-testing','Completed':'sp-completed'};return`<span class="stage-pill ${m[s]||'sp-pending'}">${s||'Pending'}</span>`;}
+function trackPill(t){const m={'Standard':'tp-standard','Advance':'tp-advance','Battery':'tp-battery','Fail':'tp-fail'};const l={'Standard':'Standard','Advance':'Advance','Battery':'Battery','Fail':'Fail→Replace'};return`<span class="track-pill ${m[t]||'tp-standard'}">${l[t]||t}</span>`;}
+
+function populateSels(){
+  const months=[...new Set(records.map(r=>mk(r.date)).filter(Boolean))].sort().reverse();
+  const agents=[...new Set(records.map(r=>r.agent).filter(Boolean))].sort();
+  ['ff-mo','m-sel'].forEach(id=>{
+    const el=document.getElementById(id);if(!el)return;
+    const cur=el.value;
+    el.innerHTML=id==='m-sel'?'<option value="">All time</option>':'<option value="">All months</option>';
+    months.forEach(m=>{const o=document.createElement('option');o.value=m;o.textContent=fmtMk(m);el.appendChild(o);});
+    if(cur)el.value=cur;
+  });
+  const fa=document.getElementById('ff-ag');
+  fa.innerHTML='<option value="">All agents</option>';
+  agents.forEach(a=>{const o=document.createElement('option');o.value=a;o.textContent=a;fa.appendChild(o);});
+}
+
+function updateTopbar(){
+  const open=records.filter(r=>!isClosed(r));
+  document.getElementById('tb-open').textContent=open.length;
+  document.getElementById('tb-over').textContent=open.filter(r=>(daysSince(r)||0)>=15).length;
+  document.getElementById('tb-risk').textContent=open.filter(r=>{const d=daysSince(r)||0;return d>=8&&d<15;}).length;
+  document.getElementById('tb-pend').textContent=records.filter(r=>r.stage==='Pending').length;
+  document.getElementById('tb-recv').textContent=records.filter(r=>r.stage==='Device Received').length;
+  document.getElementById('tb-done').textContent=records.filter(r=>isClosed(r)).length;
+  document.getElementById('tb-total').textContent=records.length;
+}
+
+function renderTracker(){
+  updateTopbar();
+  const search=document.getElementById('fs').value.toLowerCase();
+  const sf=document.getElementById('ff-st').value;
+  const stagef=document.getElementById('ff-stage').value;
+  const trackf=document.getElementById('ff-track').value;
+  const mf=document.getElementById('ff-mo').value;
+  const af=document.getElementById('ff-ag').value;
+  const inc=document.getElementById('ff-inc').value;
+  let list=records.filter(r=>{
+    if(mf&&mk(r.date)!==mf)return false;
+    if(af&&r.agent!==af)return false;
+    if(trackf&&r.track!==trackf)return false;
+    if(stagef&&r.stage!==stagef)return false;
+    const d=daysSince(r)||0;
+    if(sf==='open'&&isClosed(r))return false;
+    if(sf==='closed'&&!isClosed(r))return false;
+    if(sf==='overdue'&&(isClosed(r)||d<15))return false;
+    if(sf==='atrisk'&&(isClosed(r)||d<8||d>=15))return false;
+    if(inc==='1'&&getPct(r).p===100)return false;
+    if(search){const h=[r.ticket,r.customer,r.client,r.imei,r.device,r.reason,r.notes,r.agentComment,r.newImei,r.tracking].join(' ').toLowerCase();if(!h.includes(search))return false;}
+    return true;
+  }).sort((a,b)=>{const ac=isClosed(a)?1:0,bc=isClosed(b)?1:0;if(ac!==bc)return ac-bc;return(daysSince(b)||0)-(daysSince(a)||0);});
+  const el=document.getElementById('card-list'),em=document.getElementById('empty-st');
+  if(!list.length){el.innerHTML='';em.style.display='block';return;}
+  em.style.display='none';
+  el.innerHTML=list.map(r=>buildCard(r)).join('');
+}
+
+function buildCard(r){
+  const risk=riskOf(r);
+  const{done,total,p}=getPct(r);
+  const days=daysSince(r);
+  const dStr=days===null?'':days===0?'today':days+'d open';
+  const fillColor=p===100?'#3b6d11':p<50?'#e24b4a':'#ef9f27';
+  const steps=stepsFor(r);
+  const groups=[...new Set(steps.map(s=>s.g))];
+  let clHtml='';
+  groups.forEach(g=>{
+    const gSteps=steps.filter(s=>s.g===g);
+    const gComp=gSteps.filter(s=>{const v=(r.cl||{})[s.id];return v==='done'||v==='na';}).length;
+    clHtml+=`<div class="cl-section"><div class="cl-section-title">${g} <span class="sb" style="background:${gComp===gSteps.length?'#eaf3de':gComp>0?'#faeeda':'#f1efe8'};color:${gComp===gSteps.length?'#27500a':gComp>0?'#412402':'#555'}">${gComp}/${gSteps.length}</span></div>`;
+    gSteps.forEach(s=>{
+      const state=(r.cl||{})[s.id]||'pending';
+      clHtml+=`<div class="ci"><div class="tri-wrap">
+        <button class="tri-btn ${state==='done'?'done':''}" onclick="cycleStep('${r.id}','${s.id}','done')" title="Mark done">✓</button>
+        <button class="tri-btn ${state==='na'?'na':''}" onclick="cycleStep('${r.id}','${s.id}','na')" title="Not applicable">N/A</button>
+      </div><div class="ci-text"><div class="ci-label ${state}">${s.l}</div>${s.n?`<div class="ci-note">${s.n}</div>`:''}</div></div>`;
+    });
+    clHtml+='</div>';
+  });
+  return`<div class="card risk-${risk}" id="card-${r.id}">
+  <div class="ch" onclick="toggleBody('${r.id}')">
+    <div class="ch-meta">
+      <div class="ch-title"><span>#${r.ticket||'—'}</span><span style="font-weight:400;font-size:12px;color:var(--text2)">${r.customer||''}</span>${r.client?`<span style="font-size:11px;color:var(--text3)">${r.client}</span>`:''}${stagePill(r.stage)} ${trackPill(r.track)} ${wBadge(r.warranty)} ${rBadge(risk)}</div>
+      <div class="ch-sub">${[r.device,r.imei,r.agent,dStr].filter(Boolean).join(' · ')}</div>
+    </div>
+    <div class="prog"><div class="pbar"><div class="pfill" style="width:${p}%;background:${fillColor}"></div></div><span class="plbl">${done}/${total}</span><i class="ti ti-chevron-down chev" id="chev-${r.id}" aria-hidden="true"></i></div>
+  </div>
+  <div class="cbody" id="body-${r.id}">
+    ${clHtml}
+    <div class="fgrid">
+      <div class="fg"><label>Stage</label><select onchange="upd('${r.id}','stage',this.value)">${['Pending','Device Received','Device Status','Completed'].map(s=>`<option value="${s}" ${r.stage===s?'selected':''}>${s}</option>`).join('')}</select></div>
+      <div class="fg"><label>RMA track</label><select onchange="upd('${r.id}','track',this.value)">${[['Standard','Standard RMA'],['Advance','Advance replacement'],['Fail','Test fail → replacement'],['Battery','Battery replacement']].map(([v,l])=>`<option value="${v}" ${r.track===v?'selected':''}>${l}</option>`).join('')}</select></div>
+      <div class="fg"><label>Test result</label><select onchange="upd('${r.id}','testResult',this.value)"><option value="" ${!r.testResult?'selected':''}>Pending</option><option value="Pass" ${r.testResult==='Pass'?'selected':''}>Pass</option><option value="Fail" ${r.testResult==='Fail'?'selected':''}>Fail</option></select></div>
+      <div class="fg"><label>Device status</label><select onchange="upd('${r.id}','devStatus',this.value)"><option value="" ${!r.devStatus?'selected':''}>Pending</option><option value="Replacement Device Sent" ${r.devStatus==='Replacement Device Sent'?'selected':''}>Replacement Device Sent</option><option value="Device Returned to Customer" ${r.devStatus==='Device Returned to Customer'?'selected':''}>Device Returned to Customer</option><option value="Battery Replaced" ${r.devStatus==='Battery Replaced'?'selected':''}>Battery Replaced</option></select></div>
+      <div class="fg"><label>Under warranty</label><select onchange="upd('${r.id}','underWarranty',this.value)"><option value="" ${!r.underWarranty?'selected':''}>Unknown</option><option value="Yes" ${r.underWarranty==='Yes'?'selected':''}>Yes</option><option value="No" ${r.underWarranty==='No'?'selected':''}>No</option></select></div>
+      <div class="fg"><label>Warranty status</label><select onchange="upd('${r.id}','warranty',this.value)"><option value="Warranty" ${r.warranty==='Warranty'?'selected':''}>Warranty</option><option value="No Warranty" ${r.warranty==='No Warranty'?'selected':''}>No Warranty</option><option value="Unknown" ${r.warranty==='Unknown'?'selected':''}>Unknown</option></select></div>
+      <div class="fg"><label>New IMEI (replacement)</label><input type="text" value="${r.newImei||''}" onchange="upd('${r.id}','newImei',this.value)" placeholder="Replacement device IMEI"></div>
+      <div class="fg"><label>Tracking number</label><input type="text" value="${r.tracking||''}" onchange="upd('${r.id}','tracking',this.value)" placeholder="USPS tracking"></div>
+      <div class="fg"><label>Date shipped</label><input type="date" value="${r.shipDate||''}" onchange="upd('${r.id}','shipDate',this.value)"></div>
+      <div class="fg"><label>Assigned agent</label><select onchange="upd('${r.id}','agent',this.value)"><option value="" ${!r.agent?'selected':''}>Unassigned</option>${['Zoe','Nick','Thomas','Alexis'].map(a=>`<option value="${a}" ${r.agent===a?'selected':''}>${a}</option>`).join('')}</select></div>
+      <div class="fg full"><label>Steps taken to test</label><textarea onchange="upd('${r.id}','testSteps',this.value)">${r.testSteps||''}</textarea></div>
+      <div class="fg full"><label>Agent / action comments</label><textarea onchange="upd('${r.id}','agentComment',this.value)">${r.agentComment||''}</textarea></div>
+      <div class="fg full"><label>Notes</label><textarea onchange="upd('${r.id}','notes',this.value)">${r.notes||''}</textarea></div>
+    </div>
+    <div class="card-foot">
+      <button class="btn sm" onclick="openEdit('${r.id}')"><i class="ti ti-edit" aria-hidden="true"></i> Edit</button>
+      <button class="btn sm danger" onclick="delRec('${r.id}')"><i class="ti ti-trash" aria-hidden="true"></i> Delete</button>
+    </div>
+  </div>
+</div>`;
+}
+
+function toggleBody(id){
+  const b=document.getElementById('body-'+id),c=document.getElementById('chev-'+id);
+  const open=b.style.display!=='block';
+  b.style.display=open?'block':'none';
+  if(c)c.style.transform=open?'rotate(180deg)':'rotate(0)';
+}
+
+async function cycleStep(rid,sid,newState){
+  const r=records.find(x=>x.id===rid);if(!r)return;
+  if(!r.cl)r.cl={};
+  const cur=r.cl[sid]||'pending';
+  r.cl[sid]=cur===newState?'pending':newState;
+  updateTopbar();
+  const old=document.getElementById('card-'+rid);
+  if(old){
+    const wasOpen=document.getElementById('body-'+rid)?.style.display==='block';
+    const tmp=document.createElement('div');tmp.innerHTML=buildCard(r);
+    const nc=tmp.firstChild;old.replaceWith(nc);
+    if(wasOpen){document.getElementById('body-'+rid).style.display='block';const chev=document.getElementById('chev-'+rid);if(chev)chev.style.transform='rotate(180deg)';}
+  }
+  toast(r.cl[sid]==='done'?'✓ Step complete':r.cl[sid]==='na'?'Marked N/A':'Step reset');
+  await pushRecs();
+}
+
+async function upd(rid,field,val){
+  const r=records.find(x=>x.id===rid);if(!r)return;
+  r[field]=val;updateTopbar();await pushRecs();
+}
+
+
+function openPasteModal(){
+  document.getElementById('paste-input').value='';
+  document.getElementById('paste-preview').textContent='';
+  document.getElementById('paste-modal').classList.add('on');
+  setTimeout(()=>document.getElementById('paste-input').focus(),100);
+}
+function closePasteModal(){document.getElementById('paste-modal').classList.remove('on');}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  const pi=document.getElementById('paste-input');
+  if(pi){
+    pi.addEventListener('input',()=>{
+      const v=pi.value.trim();
+      if(!v){document.getElementById('paste-preview').textContent='';return;}
+      try{
+        const d=JSON.parse(v);
+        document.getElementById('paste-preview').textContent='✅ Valid data detected: '+d.stage+' tab · '+(d.rows||[]).length+' rows ready to import';
+        document.getElementById('paste-preview').style.color='var(--green-m)';
+      }catch(e){
+        document.getElementById('paste-preview').textContent='⚠ Paste the full data from the bookmarklet popup';
+        document.getElementById('paste-preview').style.color='var(--amber-m)';
+      }
+    });
+  }
+});
+
+async function runPasteImport(){
+  const text=document.getElementById('paste-input').value.trim();
+  if(!text){toast('Nothing pasted yet — press Ctrl+V in the text box first');return;}
+  try{
+    const payload=JSON.parse(text);
+    const stage=payload.stage;
+    const rows=payload.rows||[];
+    if(!rows.length){toast('No rows found in pasted data');return;}
+
+    let added=0,updated=0;
+    rows.forEach(row=>{
+      const ag=(row['agent_comments']||'').toLowerCase();
+      const co=(row['comment_s_']||row['comments']||'').toLowerCase();
+      let track='Standard';
+      if(ag.includes('battery')||co.includes('battery'))track='Battery';
+      else if((row['action_taken_by_tech_agents']||row['action_taken']||'').toLowerCase().includes('replacement'))track='Fail';
+      let warranty='Unknown';
+      const sd=row['start_date__from_db_']||row['start_date_from_db']||row['start_date']||'';
+      if(sd){const s=new Date(sd);if(!isNaN(s))warranty=(Date.now()-s)/864e5/365<=1?'Warranty':'No Warranty';}
+      const uw=row['under_warranty']||'';
+      if(uw==='Yes')warranty='Warranty';if(uw==='No')warranty='No Warranty';
+      const cl={};
+      const idx=['Pending','Device Received','Device Status','Completed'].indexOf(stage);
+      const sets={Standard:[['s1','s2','s3','s4','s5','s6'],['s7'],['s8','s9','s10','s11'],['s12']],Fail:[['f1','f2','f3','f4','f5','f6'],['f7','f8','f9'],['f10','f11','f12','f13','f14','f15','f16','f17'],['f18']],Advance:[['a1','a2'],['a3','a4','a5','a6','a7','a8','a9','a10'],['a11','a12','a13','a14'],['a15']],Battery:[['b1','b2','b3','b4','b5','b6','b7','b8'],['b9','b10'],['b11','b12','b13'],['b14','b15']]};
+      (sets[track]||sets.Standard).forEach((grp,i)=>{if(i<idx)grp.forEach(id=>cl[id]='done');});
+      const ds=row['device_status']||'';
+      const mapped={stage,track,warranty,cl,
+        ticket:row['ticket_number']||row['ticket_no']||'',
+        date:row['ticket_date']||'',customer:row['customer_name']||'',
+        client:row['client']||'',email:row['customer_email']||'',
+        device:row['device_type']||'',imei:row['imei']||'',startDate:sd,
+        agent:'',reason:row['agent_comments']||'',
+        testResult:ds.toLowerCase().includes('pass')?'Pass':ds.toLowerCase().includes('fail')?'Fail':'',
+        devStatus:row['action_taken_by_tech_agents']||row['action_taken']||'',
+        underWarranty:uw,newImei:row['add_imei']||'',
+        tracking:row['tracking_no_']||row['tracking_no']||row['tracking_num']||'',
+        shipDate:'',testSteps:row['steps_taken_to_test_the_device']||'',
+        agentComment:row['agent_comments']||'',
+        notes:row['comment_s_']||row['comments']||row['additional_comments']||'',
+      };
+      if(!mapped.ticket)return;
+      const ex=records.find(r=>r.ticket===mapped.ticket&&r.imei===mapped.imei);
+      if(ex){const sc=ex.cl||{};Object.assign(ex,mapped);ex.cl=Object.assign({},mapped.cl,sc);updated++;}
+      else{records.push({id:uid(),...mapped});added++;}
+    });
+    setSyncing(true,'saving…');
+    await pushRecs();
+    populateSels();renderTracker();
+    closePasteModal();
+    toast('✅ '+stage+': '+added+' new · '+updated+' updated · '+records.length+' total');
+  }catch(e){
+    toast('Invalid data: '+e.message);
+  }
+}
+
+function openAdd(){
+  document.getElementById('modal-h').textContent='New RMA';
+  document.getElementById('m-id').value='';
+  ['m-ticket','m-customer','m-client','m-email','m-device','m-imei','m-reason','m-newimei','m-tracking','m-teststeps','m-agentcomment','m-notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('m-date').value=new Date().toISOString().slice(0,10);
+  ['m-startdate','m-ship'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('m-track').value='Standard';
+  document.getElementById('m-warranty').value='Unknown';
+  document.getElementById('m-agent').value='';
+  document.getElementById('m-test').value='';
+  document.getElementById('m-devstatus').value='';
+  document.getElementById('m-underwarranty').value='';
+  document.getElementById('modal-ov').classList.add('on');
+}
+function openEdit(id){
+  const r=records.find(x=>x.id===id);if(!r)return;
+  document.getElementById('modal-h').textContent='Edit #'+r.ticket;
+  document.getElementById('m-id').value=r.id;
+  document.getElementById('m-ticket').value=r.ticket||'';
+  document.getElementById('m-date').value=r.date||'';
+  document.getElementById('m-customer').value=r.customer||'';
+  document.getElementById('m-client').value=r.client||'';
+  document.getElementById('m-email').value=r.email||'';
+  document.getElementById('m-device').value=r.device||'';
+  document.getElementById('m-imei').value=r.imei||'';
+  document.getElementById('m-startdate').value=r.startDate||'';
+  document.getElementById('m-track').value=r.track||'Standard';
+  document.getElementById('m-warranty').value=r.warranty||'Unknown';
+  document.getElementById('m-agent').value=r.agent||'';
+  document.getElementById('m-reason').value=r.reason||'';
+  document.getElementById('m-test').value=r.testResult||'';
+  document.getElementById('m-devstatus').value=r.devStatus||'';
+  document.getElementById('m-underwarranty').value=r.underWarranty||'';
+  document.getElementById('m-newimei').value=r.newImei||'';
+  document.getElementById('m-tracking').value=r.tracking||'';
+  document.getElementById('m-ship').value=r.shipDate||'';
+  document.getElementById('m-teststeps').value=r.testSteps||'';
+  document.getElementById('m-agentcomment').value=r.agentComment||'';
+  document.getElementById('m-notes').value=r.notes||'';
+  document.getElementById('modal-ov').classList.add('on');
+}
+function closeModal(){document.getElementById('modal-ov').classList.remove('on');}
+
+async function saveModal(){
+  const id=document.getElementById('m-id').value;
+  const ticket=document.getElementById('m-ticket').value.trim();
+  if(!ticket){toast('Ticket number required');return;}
+  const btn=document.getElementById('save-btn');
+  btn.disabled=true;btn.innerHTML='<span class="spinner"></span> Saving…';
+  const data={ticket,date:document.getElementById('m-date').value,customer:document.getElementById('m-customer').value,client:document.getElementById('m-client').value,email:document.getElementById('m-email').value,device:document.getElementById('m-device').value,imei:document.getElementById('m-imei').value,startDate:document.getElementById('m-startdate').value,track:document.getElementById('m-track').value,warranty:document.getElementById('m-warranty').value,agent:document.getElementById('m-agent').value,reason:document.getElementById('m-reason').value,testResult:document.getElementById('m-test').value,devStatus:document.getElementById('m-devstatus').value,underWarranty:document.getElementById('m-underwarranty').value,newImei:document.getElementById('m-newimei').value,tracking:document.getElementById('m-tracking').value,shipDate:document.getElementById('m-ship').value,testSteps:document.getElementById('m-teststeps').value,agentComment:document.getElementById('m-agentcomment').value,notes:document.getElementById('m-notes').value};
+  if(id){const i=records.findIndex(r=>r.id===id);if(i>=0)records[i]={...records[i],...data};}
+  else records.push({id:uid(),cl:{},stage:'Pending',...data});
+  try{await pushRecs();closeModal();populateSels();renderTracker();toast('Saved & synced ✓');}
+  catch(e){toast('Saved but sync failed');}
+  btn.disabled=false;btn.innerHTML='<i class="ti ti-check"></i> Save RMA';
+}
+
+async function delRec(id){
+  if(!confirm('Delete this RMA?'))return;
+  records=records.filter(r=>r.id!==id);
+  await pushRecs();populateSels();renderTracker();toast('Deleted');
+}
+
+function renderMonthly(){
+  const mf=document.getElementById('m-sel').value;
+  const data=mf?records.filter(r=>mk(r.date)===mf):records;
+  const total=data.length;
+  const sent=data.filter(r=>{const cl=r.cl||{};return cl['s6']||cl['f6']||cl['a13']||cl['b8'];}).length;
+  const passed=data.filter(r=>r.testResult==='Pass').length;
+  const fixed=data.filter(r=>r.devStatus==='Device Returned to Customer'&&r.testResult==='Pass').length;
+  const failed=data.filter(r=>r.testResult==='Fail').length;
+  const replaced=data.filter(r=>r.devStatus==='Replacement Device Sent').length;
+  const advance=data.filter(r=>r.track==='Advance').length;
+  const oow=data.filter(r=>r.warranty==='No Warranty').length;
+  const oowSp=data.filter(r=>r.warranty==='No Warranty'&&r.devStatus==='Replacement Device Sent').length;
+  const battery=data.filter(r=>r.track==='Battery').length;
+  const closed=data.filter(r=>isClosed(r)).length;
+  const ts=data.map(r=>daysSince(r)).filter(d=>d!==null&&d>=0);
+  const avg=ts.length?Math.round(ts.reduce((a,b)=>a+b,0)/ts.length):0;
+  document.getElementById('m-kpis').innerHTML=[
+    ['blue','Total received',total,''],['slate','Sent for testing',sent,''],
+    ['green','Test pass',passed,''],['green','Fixed & returned',fixed,'passed — original returned'],
+    ['red','Test fail',failed,''],['teal','Replaced',replaced,''],
+    ['pink','Advance replacements',advance,'shipped before defective returned'],
+    ['amber','Out of warranty',oow,''],['purple','OOW special',oowSp,'replaced despite no warranty'],
+    ['amber','Battery replacements',battery,''],['green','Closed',closed,''],
+    [avg>10?'red':avg>5?'amber':'green','Avg turnaround',avg>0?avg+'d':'—',''],
+  ].map(([c,l,v,s])=>`<div class="kc ${c}"><div class="kl">${l}</div><div class="kv">${v}</div>${s?`<div class="ks">${s}</div>`:''}</div>`).join('');
+  bc('ch1','doughnut',['Fixed & returned','Replaced','Battery','Failed','Pending'],[fixed,replaced,battery,failed,Math.max(0,total-fixed-replaced-battery-failed)],['#3b6d11','#0f6e56','#534ab7','#a32d2d','#888780']);
+  bc('ch2','doughnut',['Warranty','No warranty','Unknown'],[data.filter(r=>r.warranty==='Warranty').length,oow,data.filter(r=>!r.warranty||r.warranty==='Unknown').length],['#3b6d11','#a32d2d','#888780']);
+  const allM=[...new Set(records.map(r=>mk(r.date)).filter(Boolean))].sort();
+  if(charts['ch3'])charts['ch3'].destroy();
+  const ctx3=document.getElementById('ch3');
+  if(ctx3&&allM.length){charts['ch3']=new Chart(ctx3,{type:'bar',data:{labels:allM.map(fmtMk),datasets:[{label:'Total',data:allM.map(m=>records.filter(r=>mk(r.date)===m).length),backgroundColor:'#185fa5'},{label:'Replaced',data:allM.map(m=>records.filter(r=>mk(r.date)===m&&r.devStatus==='Replacement Device Sent').length),backgroundColor:'#0f6e56'},{label:'Advance',data:allM.map(m=>records.filter(r=>mk(r.date)===m&&r.track==='Advance').length),backgroundColor:'#993556'},{label:'Failed',data:allM.map(m=>records.filter(r=>mk(r.date)===m&&r.testResult==='Fail').length),backgroundColor:'#a32d2d'},{label:'Battery',data:allM.map(m=>records.filter(r=>mk(r.date)===m&&r.track==='Battery').length),backgroundColor:'#534ab7'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}}},scales:{x:{ticks:{font:{size:11},autoSkip:false,maxRotation:45}},y:{ticks:{font:{size:11},stepSize:1}}}}});}
+  document.getElementById('m-table').innerHTML=[...allM].reverse().map(m=>{
+    const d=records.filter(r=>mk(r.date)===m);
+    const ts2=d.map(r=>daysSince(r)).filter(x=>x!==null&&x>=0);
+    const mavg=ts2.length?Math.round(ts2.reduce((a,b)=>a+b,0)/ts2.length):0;
+    return`<tr><td><strong>${fmtMk(m)}</strong></td><td>${d.length}</td><td>${d.filter(r=>{const cl=r.cl||{};return cl['s6']||cl['f6']||cl['a13']||cl['b8'];}).length}</td><td style="color:#3b6d11;font-weight:600">${d.filter(r=>r.testResult==='Pass').length}</td><td style="color:#3b6d11">${d.filter(r=>r.devStatus==='Device Returned to Customer'&&r.testResult==='Pass').length}</td><td style="color:#a32d2d;font-weight:600">${d.filter(r=>r.testResult==='Fail').length}</td><td>${d.filter(r=>r.devStatus==='Replacement Device Sent').length}</td><td style="color:#993556;font-weight:600">${d.filter(r=>r.track==='Advance').length}</td><td style="color:#534ab7;font-weight:600">${d.filter(r=>r.warranty==='No Warranty'&&r.devStatus==='Replacement Device Sent').length}</td><td>${d.filter(r=>r.track==='Battery').length}</td><td style="color:#854f0b">${d.filter(r=>r.warranty==='No Warranty').length}</td><td>${mavg?mavg+'d':'—'}</td></tr>`;
+  }).join('');
+}
+function bc(id,type,labels,data,colors){if(charts[id])charts[id].destroy();const ctx=document.getElementById(id);if(!ctx)return;charts[id]=new Chart(ctx,{type,data:{labels,datasets:[{data,backgroundColor:colors,borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10,font:{size:11}}}}}});}
+
+function go(pg,btn){document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));document.querySelectorAll('.ntab').forEach(b=>b.classList.remove('on'));document.getElementById('pg-'+pg).classList.add('on');btn.classList.add('on');if(pg==='monthly')renderMonthly();}
+async function clearAll(){if(!confirm('Delete ALL data from shared database?'))return;records=[];await pushRecs();populateSels();renderTracker();toast('Cleared');}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),3500);}
+document.getElementById('modal-ov').addEventListener('click',e=>{if(e.target===document.getElementById('modal-ov'))closeModal();});
+
+
+// ── PASTE IMPORT (clipboard bridge) ────────────────────────────────
+async function pasteImport(){
+  try{
+    const text = await navigator.clipboard.readText();
+    if(!text||!text.includes('"stage"')){
+      toast('No sync data in clipboard. Run the bookmarklet on Job Scheduler first.');
+      return;
+    }
+    const payload = JSON.parse(text);
+    const stage = payload.stage;
+    const rows = payload.rows||[];
+    const headers = payload.headers||[];
+    if(!rows.length){toast('No rows found in clipboard data.');return;}
+
+    // Map headers to field names
+    function g(row,...keys){
+      for(const k of keys){if(row[k]&&row[k].trim)return row[k].trim();}
+      return '';
+    }
+
+    let added=0,updated=0;
+    rows.forEach(row=>{
+      const ag=(row['agent_comments']||'').toLowerCase();
+      const co=(row['comment_s_']||row['comments']||'').toLowerCase();
+      let track='Standard';
+      if(ag.includes('battery')||co.includes('battery'))track='Battery';
+      else if((row['action_taken_by_tech_agents']||row['action_taken']||'').toLowerCase().includes('replacement'))track='Fail';
+      
+      let warranty='Unknown';
+      const sd=row['start_date__from_db_']||row['start_date_from_db']||row['start_date']||'';
+      if(sd){const s=new Date(sd);if(!isNaN(s))warranty=(Date.now()-s)/864e5/365<=1?'Warranty':'No Warranty';}
+      const uw=row['under_warranty']||'';
+      if(uw==='Yes')warranty='Warranty';
+      if(uw==='No')warranty='No Warranty';
+
+      const cl={};
+      const idx=['Pending','Device Received','Device Status','Completed'].indexOf(stage);
+      const sets={Standard:[['s1','s2','s3','s4','s5','s6'],['s7'],['s8','s9','s10','s11'],['s12']],Fail:[['f1','f2','f3','f4','f5','f6'],['f7','f8','f9'],['f10','f11','f12','f13','f14','f15','f16','f17'],['f18']],Advance:[['a1','a2'],['a3','a4','a5','a6','a7','a8','a9','a10'],['a11','a12','a13','a14'],['a15']],Battery:[['b1','b2','b3','b4','b5','b6','b7','b8'],['b9','b10'],['b11','b12','b13'],['b14','b15']]};
+      (sets[track]||sets.Standard).forEach((grp,i)=>{if(i<idx)grp.forEach(id=>cl[id]='done');});
+
+      const ds=row['device_status']||'';
+      const mapped={
+        stage,track,warranty,cl,
+        ticket:row['ticket_number']||row['ticket_no']||'',
+        date:row['ticket_date']||'',
+        customer:row['customer_name']||'',
+        client:row['client']||'',
+        email:row['customer_email']||'',
+        device:row['device_type']||'',
+        imei:row['imei']||'',
+        startDate:sd,
+        agent:'',
+        reason:row['agent_comments']||'',
+        testResult:ds.toLowerCase().includes('pass')?'Pass':ds.toLowerCase().includes('fail')?'Fail':'',
+        devStatus:row['action_taken_by_tech_agents']||row['action_taken']||'',
+        underWarranty:uw,
+        newImei:row['add_imei']||'',
+        tracking:row['tracking_no_']||row['tracking_no']||row['tracking_num']||'',
+        shipDate:'',
+        testSteps:row['steps_taken_to_test_the_device']||'',
+        agentComment:row['agent_comments']||'',
+        notes:row['comment_s_']||row['comments']||row['additional_comments']||'',
+      };
+      if(!mapped.ticket)return;
+      const ex=records.find(r=>r.ticket===mapped.ticket&&r.imei===mapped.imei);
+      if(ex){const savedCL=ex.cl||{};Object.assign(ex,mapped);ex.cl=Object.assign({},mapped.cl,savedCL);updated++;}
+      else{records.push({id:uid(),...mapped});added++;}
+    });
+
+    setSyncing(true,'saving…');
+    await pushRecs();
+    populateSels();renderTracker();
+    toast(`✅ ${stage}: ${added} new · ${updated} updated · ${records.length} total`);
+  }catch(e){
+    if(e.name==='SyntaxError')toast('Clipboard does not contain valid sync data. Run bookmarklet first.');
+    else toast('Paste failed: '+e.message);
+  }
+}
+
+// ── INIT ─────────────────────────────────────────────────────────────
+(async()=>{
+  try{
+    records=await fetchRecs();
+    populateSels();renderTracker();
+    setSyncing(false,'connected · '+now());
+    checkForSyncPayload(true);
+    startPoll();
+  }catch(e){setErr('connection failed');document.getElementById('load-msg').textContent='Could not connect. Check internet.';}
+  document.getElementById('load-ov').classList.add('hide');
+})();
+
+// Listen for storage events (bookmarklet in another tab sets localStorage)
+window.addEventListener('storage',e=>{
+  if(e.key===LS_KEY&&e.newValue){
+    checkForSyncPayload(false);
+  }
+});
+</script>
+</body>
+</html>
